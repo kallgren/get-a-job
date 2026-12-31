@@ -37,6 +37,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: JSON.stringify(mockResponse),
             },
           ],
@@ -70,6 +71,25 @@ describe("extractJobData", () => {
       );
     });
 
+    it("ignores thinking blocks before the text block", async () => {
+      // Arrange
+      mockFetch.mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({
+          content: [
+            { type: "thinking", thinking: "", signature: "sig" },
+            { type: "text", text: JSON.stringify({ company: "Acme Corp" }) },
+          ],
+        }),
+      });
+
+      // Act
+      const result = await extractJobData(testUrl, testText);
+
+      // Assert
+      expect(result.company).toBe("Acme Corp");
+    });
+
     it("handles markdown-wrapped JSON response", async () => {
       // Arrange
       const mockResponse = {
@@ -83,6 +103,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: `Here's the extracted data:\n\`\`\`json\n${JSON.stringify(mockResponse, null, 2)}\n\`\`\``,
             },
           ],
@@ -105,6 +126,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: JSON.stringify({ company: "Minimal Corp" }),
             },
           ],
@@ -128,6 +150,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: JSON.stringify({
                 company: "NullCo",
                 title: null,
@@ -201,6 +224,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: "This is not valid JSON {invalid}",
             },
           ],
@@ -247,6 +271,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: `Based on the text, here's what I found:\n${JSON.stringify(mockResponse)}\nThat's all the data.`,
             },
           ],
@@ -268,6 +293,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: `  \n\n  {  "company"  :  "Whitespace Corp"  }  \n\n  `,
             },
           ],
@@ -294,6 +320,7 @@ describe("extractJobData", () => {
         json: async () => ({
           content: [
             {
+              type: "text",
               text: multilineJson,
             },
           ],

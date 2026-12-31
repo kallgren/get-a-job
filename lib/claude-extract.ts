@@ -5,8 +5,8 @@
 import type { ExtractedJobData } from "@/lib/schemas";
 
 const CLAUDE_API_URL = "https://api.anthropic.com/v1/messages";
-const MODEL = "claude-sonnet-4-5-20250929";
-const MAX_TOKENS = 4096; // Increased to handle longer job descriptions
+const MODEL = "claude-sonnet-5-6";
+const MAX_TOKENS = 16000; // Covers both thinking and long job descriptions
 
 // Re-export the type for consumers of this module
 export type { ExtractedJobData };
@@ -41,6 +41,7 @@ export async function extractJobData(
       body: JSON.stringify({
         model: MODEL,
         max_tokens: MAX_TOKENS,
+        output_config: { effort: "low" }, // Simple extraction, keep latency down
         messages: [
           {
             role: "user",
@@ -59,8 +60,10 @@ export async function extractJobData(
 
     const data = await response.json();
 
-    // Extract text content from Claude's response
-    const content = data.content?.[0]?.text;
+    // The response may start with a thinking block, so select the text by type
+    const content = data.content?.find(
+      (block: { type: string; text?: string }) => block.type === "text"
+    )?.text;
     if (!content) {
       throw new Error("No content in Claude API response");
     }
